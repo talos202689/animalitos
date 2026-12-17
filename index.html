@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#7fd3ff">
 <link rel="icon" href="icon-512.png">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="claude:search" content="Juego de realidad aumentada para chicos de 5 años: con la cámara de la tablet se buscan animalitos escondidos por la casa, se los toca para que salten y den una estrellita, y se van pegando en un álbum de figuritas. Cada página completa abre animales nuevos. Sin cámara se juega en un living dibujado, mirando alrededor con el dedo.">
+<meta name="claude:search" content="Juego de realidad aumentada para chicos de 5 años: con la cámara de la tablet se buscan animalitos escondidos por la casa, se los toca para que salten y den una estrellita, y se van pegando en un álbum de figuritas. Cada página completa abre animales nuevos. En tablets con ARCore los animalitos se paran sobre el piso y los muebles reales; sin cámara se juega en un living dibujado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -58,12 +58,12 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .hud>*{pointer-events:auto}
 .rb{width:60px;height:60px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .rb svg{width:34px;height:34px}
-#slots{display:flex;gap:8px;background:rgba(31,36,83,.55);padding:6px 10px;border-radius:999px}
-#slots canvas{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.18)}
-#slots canvas.got{background:#fff;animation:bump .4s}
+#slots,#xslots{display:flex;gap:8px;background:rgba(31,36,83,.55);padding:6px 10px;border-radius:999px}
+#slots canvas,#xslots canvas{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.18)}
+#slots canvas.got,#xslots canvas.got{background:#fff;animation:bump .4s}
 .hud .stars{background:#fff;border-radius:999px;padding:6px 16px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #note{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);margin:0;background:rgba(31,36,83,.8);color:#fff;padding:8px 16px;border-radius:999px;font-size:16px;text-align:center;max-width:92%}
-.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(31,36,83,.6);padding:20px}
+.ov{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:rgba(31,36,83,.6);padding:20px}
 .card{background:var(--paper);border-radius:32px;padding:26px;text-align:center;width:min(560px,100%);box-shadow:0 12px 0 rgba(0,0,0,.2);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 .card h2{margin:0 0 6px;font-size:clamp(30px,5vw,42px);line-height:1.05}
@@ -116,6 +116,24 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #dots i.on{background:var(--coral)}
 #wipe{display:block;margin:6px auto 16px;background:none;color:#a39a86;font-size:15px;font-weight:500;text-decoration:underline}
 </style>
+<style>
+#xrov{position:fixed;inset:0;background:transparent;pointer-events:none}
+#xrov .hud{position:absolute}
+#xbox{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(560px,92%);background:rgba(31,36,83,.82);color:#fff;border-radius:22px;padding:12px 18px;text-align:center}
+#xmsg{margin:0;font-size:20px;font-weight:700}
+#xbar{height:12px;background:rgba(255,255,255,.25);border-radius:6px;margin-top:8px;overflow:hidden}
+#xbar i{display:block;height:100%;width:0;background:var(--sun);transition:width .3s}
+#xarr{position:absolute;top:50%;width:110px;height:110px;margin-top:-55px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25));animation:nudge .8s infinite alternate}
+#xarr.r{right:14px}#xarr.l{left:14px;transform:scaleX(-1)}
+@keyframes nudge{to{translate:12px}}
+#xarr.l{animation-name:nudgel}@keyframes nudgel{to{translate:-12px}}
+</style>
+<div id="xrov" hidden>
+  <div class="hud"><button class="rb" id="xExit" aria-label="Salir"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#ff6b6b"/></svg></button><div id="xslots"></div><div class="stars"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="#ffd43b" stroke="#e0a800" stroke-width="1.2"/></svg><span id="xs">0</span></div></div>
+  <svg id="xarr" class="r" viewBox="0 0 100 100" hidden><path d="M90 50L50 12v22H10v32h40v22z" fill="#fff" stroke="#ff6b6b" stroke-width="7" stroke-linejoin="round"/></svg>
+  <div id="xbox"><p id="xmsg"></p><div id="xbar"><i></i></div></div>
+</div>
+
 <section id="album" class="scr" hidden>
   <header><button class="rb" id="albHome" aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#ff6b6b"/></svg></button><h2 id="pt">La granja<small id="pst"></small></h2></header>
   <div id="dots"></div>
@@ -128,6 +146,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
   <button id="wipe">Borrar progreso</button>
 </section>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=n=>Math.floor(Math.random()*n);
@@ -209,7 +228,7 @@ function say(txt){try{if(!window.speechSynthesis)return;const u=new SpeechSynthe
 
 // ---------------- pantallas ----------------
 let scr='home';
-function show(id){scr=id;for(const s of['home','play','album'])$(s).hidden=s!==id;if(id==='home')refreshHome();}
+function show(id){scr=id;for(const s of['home','play','album'])$(s).hidden=s!==id;$('done').hidden=true;if(id==='home')refreshHome();}
 function refreshHome(){$('hs').textContent=S.stars;const u=Object.keys(ANI).filter(id=>cnt(id)>0).length;$('albc').textContent=`${u}/12`;}
 
 // ---------------- juego ----------------
@@ -233,8 +252,10 @@ function pickHunt(){const pool=PAGES.flatMap((p,i)=>unlocked(i)?p.a:[]);
  const sorted=shuffle(pool.slice()).sort((a,b)=>Math.min(cnt(a),NEED)-Math.min(cnt(b),NEED));return sorted.slice(0,4);}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 
+function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();}catch(e){}}
+let slotsEl=null;
 async function startHunt(){
- try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();}catch(e){}
+ initAudio();
  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission();}catch(e){}
  show('play');$('done').hidden=true;resize();await startCam();vid.hidden=!cam;
  await new Promise(r=>setTimeout(r,350));
@@ -246,8 +267,8 @@ async function startHunt(){
  $('note').textContent=msg;$('note').hidden=!msg;
  say('¡Hay animalitos escondidos! Buscá las estrellitas que brillan.');}
 
-function renderSlots(){$('slots').innerHTML=hunt.list.map(()=>'<canvas></canvas>').join('');
- [...$('slots').children].forEach((c,i)=>{const a=hunt.list[i],got=a.st==='got'||a.st==='gone';c.className=got?'got':'';sticker(c,a.id,got?null:'rgba(255,255,255,.55)',1);});}
+function renderSlots(){const el=slotsEl||$('slots');el.innerHTML=hunt.list.map(()=>'<canvas></canvas>').join('');
+ [...el.children].forEach((c,i)=>{const a=hunt.list[i],got=a.st==='got'||a.st==='gone';c.className=got?'got':'';sticker(c,a.id,got?null:'rgba(255,255,255,.55)',1);});}
 
 function project(a){const k=KP(),dy=wrapA(a.yaw-view.yaw);return{x:W/2+dy*k,y:H/2-(a.pitch-view.pitch)*k,dy,dp:a.pitch-view.pitch};}
 const SZ=()=>Math.min(W,H)*.1;
@@ -265,7 +286,8 @@ function tap(x,y){if(!hunt||hunt.ended)return;const s=SZ();
 function catchIt(a,p){a.st='got';a.t=0;S.found[a.id]=cnt(a.id)+1;S.stars++;save();sGiggle();say('¡Encontraste '+ANI[a.id].a+'!');
  for(let i=0;i<16;i++){const ang=i/16*TAU;parts.push({x:p.x,y:p.y,vx:Math.cos(ang)*(200+Math.random()*200),vy:Math.sin(ang)*(200+Math.random()*200)-250,t:0,life:.9,c:['#ffd43b','#fff','#ff8fab'][i%3]});}
  const ps=$('ps');ps.textContent=S.stars;ps.parentElement.classList.remove('bump');void ps.offsetWidth;ps.parentElement.classList.add('bump');renderSlots();}
-function finish(){sWin();const nu=nUnlocked()>hunt.u0;$('doneNew').hidden=!nu;
+function finish(){sWin();showDone();}
+function showDone(){const nu=nUnlocked()>hunt.u0;$('doneNew').hidden=!nu;
  $('doneRow').innerHTML=hunt.ids.map(()=>'<canvas></canvas>').join('');[...$('doneRow').children].forEach((c,i)=>sticker(c,hunt.ids[i],null,1));
  $('done').hidden=false;say(nu?'¡Muy bien! ¡Los encontraste a todos! ¡Y hay animalitos nuevos para buscar!':'¡Muy bien! ¡Los encontraste a todos!');}
 
@@ -319,6 +341,96 @@ cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||gyro)retu
 cv.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<14)tap(e.clientX,e.clientY);drag=null;});
 cv.addEventListener('pointercancel',()=>drag=null);
 
+// ---------------- realidad aumentada con superficies reales (WebXR + ARCore) ----------------
+let xrOK=false,X=null;
+(async()=>{try{xrOK=!!(window.THREE&&navigator.xr&&window.isSecureContext&&await navigator.xr.isSessionSupported('immersive-ar'));}catch(e){xrOK=false;}})();
+function texFrom(draw,size){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);return t;}
+let lastMsg='';
+function xmsg(t,prog){if(t!==lastMsg){$('xmsg').textContent=t;lastMsg=t;}$('xbar').hidden=prog==null;if(prog!=null)$('xbar').firstChild.style.width=Math.round(prog*100)+'%';}
+async function startXR(){
+ initAudio();const ov=$('xrov');let session;
+ try{session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:ov}});}
+ catch(e){xrOK=false;return startHunt();}
+ for(const s of['home','play','album'])$(s).hidden=true;scr='xr';ov.hidden=false;$('xarr').hidden=true;
+ const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
+ renderer.domElement.style.cssText='position:fixed;inset:0';document.body.appendChild(renderer.domElement);
+ try{await renderer.xr.setSession(session);}catch(e){session.end();return;}
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.01,40);
+ const refSpace=renderer.xr.getReferenceSpace(),viewer=await session.requestReferenceSpace('viewer'),hitSrc=await session.requestHitTestSource({space:viewer});
+ const reticle=new THREE.Mesh(new THREE.RingGeometry(.07,.095,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));
+ reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+ const starTex=texFrom((g,s)=>{g.fillStyle='#fff';g.beginPath();for(let i=0;i<8;i++){const r=i%2?s*.18:s*.48,a=i*Math.PI/4-Math.PI/2;g.lineTo(s/2+Math.cos(a)*r,s/2+Math.sin(a)*r);}g.closePath();g.fill();},64);
+ const shadowTex=texFrom((g,s)=>{const gr=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,s,s);},64);
+ const ids=pickHunt();
+ hunt={ids,list:ids.map(id=>({id,st:'wait',t:0})),ended:false,u0:nUnlocked()};
+ X={session,renderer,scene,camera,refSpace,hitSrc,reticle,starTex,shadowTex,phase:'scan',cands:[],parts:[],t0:performance.now(),cam:new THREE.Vector3(),fwd:new THREE.Vector3(0,0,-1)};
+ slotsEl=$('xslots');renderSlots();$('xs').textContent=S.stars;
+ lastMsg='';xmsg('Mové la tablet despacio, mostrando el piso y los muebles',0);
+ say('Mostrame el piso y los muebles, así los animalitos se esconden.');
+ session.addEventListener('select',xSelect);session.addEventListener('end',xEnd);
+ let last=0;renderer.setAnimationLoop((time,frame)=>{const dt=last?Math.min(.05,(time-last)/1000):0;last=time;if(!frame||!X)return;xFrame(frame,dt,time/1000);renderer.render(scene,camera);});
+}
+function xFrame(frame,dt,T){
+ const vp=frame.getViewerPose(X.refSpace);if(!vp)return;const tp=vp.transform.position,to=vp.transform.orientation;
+ X.cam.set(tp.x,tp.y,tp.z);X.fwd.set(0,0,-1).applyQuaternion(new THREE.Quaternion(to.x,to.y,to.z,to.w));
+ if(X.phase==='scan'){
+  const hits=frame.getHitTestResults(X.hitSrc);
+  if(hits.length){const m=hits[0].getPose(X.refSpace).transform.matrix;X.reticle.visible=true;X.reticle.matrix.fromArray(m);
+   const p=new THREE.Vector3(m[12],m[13],m[14]),d=p.distanceTo(X.cam);
+   if(m[5]>.85&&d>.5&&d<4.5&&X.cands.every(c=>c.distanceTo(p)>.45)){X.cands.push(p);tone(600+X.cands.length*70,.12,'triangle',.08);}
+  }else X.reticle.visible=false;
+  const n=X.cands.length,el=(performance.now()-X.t0)/1000,need=hunt.list.length;
+  xmsg(n?'¡Bien! Seguí mostrando otros lugares del piso y los muebles':'Mové la tablet despacio, mostrando el piso y los muebles',Math.min(1,n/8));
+  if(n>=8||(el>25&&n>=need))placeSpots();
+ }else if(X.phase==='hunt'){
+  let bestAng=9,bestSide=0;
+  for(const a of hunt.list){a.t+=dt;if(!a.g)continue;
+   if(a.st==='hidden'||a.st==='out'){const v=a.pos.clone().add(new THREE.Vector3(0,.12,0)).sub(X.cam),dist=v.length();v.normalize();const ang=Math.acos(clamp(v.dot(X.fwd),-1,1));
+    if(ang<bestAng){bestAng=ang;bestSide=X.fwd.x*v.z-X.fwd.z*v.x;}
+    if(a.st==='hidden'&&dist<3.5&&ang<.28)xPop(a);}
+   if(a.st==='hidden'){a.stars.forEach((s,i)=>{const an=T*1.6+i*Math.PI/2,tw=.05+.02*Math.sin(T*6+i*2);s.position.set(Math.cos(an)*.13,.1+Math.sin(T*3+i)*.04,Math.sin(an)*.13);s.scale.set(tw,tw,1);});
+    a.glow.scale.setScalar(.22+.03*Math.sin(T*4));}
+   else if(a.st==='out'){const q=Math.min(1,a.t/.4),sc=(1+2.70158*Math.pow(q-1,3)+1.70158*Math.pow(q-1,2))*.34;a.spr.scale.set(sc,sc,1);a.spr.position.y=Math.abs(Math.sin(T*3))*.015;}
+   else if(a.st==='got'){const q=Math.min(1,a.t/1.2);a.spr.position.y=Math.sin(q*Math.PI)*.35;a.spr.material.opacity=q>.8?(1-q)*5:1;a.sh.material.opacity=1-q;if(q>=1){a.st='gone';X.scene.remove(a.g);}}}
+  const arr=$('xarr'),showArr=bestAng>.6&&!hunt.ended;arr.hidden=!showArr;if(showArr)arr.setAttribute('class',bestSide>0?'r':'l');
+  if(!hunt.ended&&hunt.list.every(a=>a.st==='gone')){hunt.ended=true;arr.hidden=true;xmsg('¡Los encontraste a todos!',null);sWin();
+   setTimeout(()=>{if(X)X.session.end();},2200);}
+ }
+ X.parts=X.parts.filter(p=>{p.life-=dt;p.v.y-=1.6*dt;p.s.position.addScaledVector(p.v,dt);p.s.material.opacity=Math.max(0,p.life/.9);if(p.life<=0){X.scene.remove(p.s);return false;}return true;});
+}
+function placeSpots(){
+ const c=X.cands.slice(),chosen=[c.splice(rnd(c.length),1)[0]];
+ while(chosen.length<hunt.list.length&&c.length){let bi=0,bd=-1;c.forEach((p,i)=>{const d=Math.min(...chosen.map(q=>q.distanceTo(p)));if(d>bd){bd=d;bi=i;}});chosen.push(c.splice(bi,1)[0]);}
+ hunt.list.forEach((a,i)=>{a.pos=chosen[i];makeSpot(a);});
+ X.phase='hunt';X.reticle.visible=false;xmsg('¡Los animalitos se escondieron! Buscá las estrellitas que brillan',null);
+ sPop();say('¡Listo! Los animalitos se escondieron. ¡Buscá las estrellitas que brillan!');
+}
+function makeSpot(a){const g=new THREE.Group();g.position.copy(a.pos);
+ const tex=texFrom((c,s)=>drawAnimal(c,a.id,s/2,s*.4,s*.19,1,null),256);
+ const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));spr.center.set(.5,.22);spr.scale.set(0,0,1);g.add(spr);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(.32,.32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:X.shadowTex,transparent:true,depthWrite:false}));sh.position.y=.004;sh.visible=false;g.add(sh);
+ const glow=new THREE.Sprite(new THREE.SpriteMaterial({color:0xfff2a0,transparent:true,opacity:.35,depthWrite:false,map:X.shadowTex}));glow.position.y=.1;g.add(glow);
+ const stars=[];for(let i=0;i<4;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:X.starTex,transparent:true,depthWrite:false,color:i%2?0xffffff:0xffd43b}));g.add(s);stars.push(s);}
+ Object.assign(a,{g,spr,sh,glow,stars,st:'hidden',t:0});X.scene.add(g);}
+function xPop(a){a.st='out';a.t=0;a.stars.forEach(s=>s.visible=false);a.glow.visible=false;a.sh.visible=true;sPop();}
+function xSelect(e){if(!X||X.phase!=='hunt'||hunt.ended)return;const pose=e.frame.getPose(e.inputSource.targetRaySpace,X.refSpace);if(!pose)return;
+ const p=pose.transform.position,o=pose.transform.orientation,org=new THREE.Vector3(p.x,p.y,p.z),dir=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion(o.x,o.y,o.z,o.w));
+ let best=null,bd=1e9;
+ for(const a of hunt.list){if(a.st!=='out'&&a.st!=='hidden')continue;const v=a.pos.clone().add(new THREE.Vector3(0,.14,0)).sub(org),t=v.dot(dir);if(t<=0)continue;
+  const d=v.sub(dir.clone().multiplyScalar(t)).length(),tol=Math.max(.14,t*.1);if(d<tol&&d<bd){bd=d;best=a;}}
+ if(!best)return;if(best.st==='hidden'){xPop(best);return;}
+ best.st='got';best.t=0;S.found[best.id]=cnt(best.id)+1;S.stars++;save();sGiggle();say('¡Encontraste '+ANI[best.id].a+'!');
+ $('xs').textContent=S.stars;renderSlots();
+ const c=best.pos.clone().add(new THREE.Vector3(0,.15,0));
+ for(let i=0;i<14;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:X.starTex,transparent:true,depthWrite:false,color:[0xffd43b,0xffffff,0xff8fab][i%3]}));s.scale.set(.05,.05,1);s.position.copy(c);X.scene.add(s);
+  const an=i/14*TAU;X.parts.push({s,v:new THREE.Vector3(Math.cos(an)*.6,.8+Math.random()*.5,Math.sin(an)*.6),life:.9});}}
+function xEnd(){if(!X)return;const ended=hunt&&hunt.ended;try{X.renderer.setAnimationLoop(null);X.renderer.domElement.remove();X.renderer.dispose();}catch(e){}
+ X=null;$('xrov').hidden=true;slotsEl=null;show('home');if(ended)showDone();else hunt=null;}
+$('xExit').addEventListener('click',()=>{if(X)X.session.end();});
+$('xrov').querySelector('.hud').addEventListener('beforexrselect',e=>e.preventDefault());
+document.body.appendChild($('done'));
+
 // ---------------- álbum ----------------
 let page=0,wipeArm=false;
 function renderAlbum(){const P=PAGES[page],lk=!unlocked(page),full=pageDone(page);
@@ -346,7 +458,8 @@ function drawHero(T){hg.clearRect(0,0,HW,HH);const s=Math.min(HW/9,HH/4.2),gy=HH
 let lt=performance.now();
 function loop(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;if(scr==='play'){step(dt);draw(now);}else if(scr==='home')drawHero(now/1000);requestAnimationFrame(loop);}
 
-$('go').addEventListener('click',startHunt);$('again').addEventListener('click',startHunt);
+const goHunt=()=>{$('done').hidden=true;slotsEl=null;(xrOK?startXR:startHunt)();};
+$('go').addEventListener('click',goHunt);$('again').addEventListener('click',goHunt);
 $('alb').addEventListener('click',openAlbum);$('toAlb').addEventListener('click',()=>{stopCam();hunt=null;openAlbum();});
 $('toHome').addEventListener('click',()=>{stopCam();hunt=null;try{speechSynthesis.cancel()}catch(e){}show('home');});
 resize();refreshHome();requestAnimationFrame(loop);
